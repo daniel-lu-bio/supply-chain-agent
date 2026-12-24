@@ -1,4 +1,4 @@
-# Thirteen supply chain workflows, sourcing first
+# Fourteen supply chain workflows, sourcing first
 
 Each one has the same four parts: what to ask for, what to do, what to hand over, and when to stop. Your company's own policy always comes first. Numbers in brackets point to `SOURCES.md`.
 
@@ -164,3 +164,28 @@ Each one has the same four parts: what to ask for, what to do, what to hand over
 
 **Hand over:** a list of the biggest excess items with a cause and an action for each, and the stock the plan would leave.
 **Stop when:** a write-off needs an approval you do not have.
+
+## 14. Manage a supplier relationship
+
+**Use this when you are the person in the middle: your teams bring you problems with a supplier, and the supplier brings you problems with your teams.**
+
+**Ask for:** the supplier, what happened, who raised it, who has to act next, the date it is due, what it holds up, and what it is worth.
+**Do:**
+- Keep one page for each supplier: contacts at each level, what you buy, agreements and their end dates, open issues, and the last and next meeting.
+- Log every issue in one list, whichever side raised it: shortages, late deliveries, quality, unpaid invoices, drawing questions, and price. One line for each issue, using the columns in `examples/supplier_issues.csv`.
+- Write who has to act next. An issue can wait on the supplier or on one of your own teams, and each one goes up a different path:
+
+| Level | Waiting on the supplier | Waiting on your team | Move up when | If work has stopped |
+|---|---|---|---|---|
+| 1 | Daily contact | The person on that team | The issue is opened | Start at level 2 |
+| 2 | Account manager | Their manager | 1 day late | Right away |
+| 3 | Operations manager | Their director | 7 days late | 2 days late |
+| 4 | Their executive, with one of yours | Your executive | 14 days late | 5 days late |
+
+- Run `sourcing.py suppliers`. It shows what to escalate, who to contact, and who else to tell. The days are starting points; change them to fit your company.
+- Send two updates when something changes: one to the side that has to act, with the date you need, and one to the side that is waiting, with what happens next.
+- Check for an unpaid invoice before you ask a supplier for a favor. Clear it first when you also need parts from them.
+- When the same kind of issue comes back, stop fixing single cases. Find the cause, and take it to the supplier review in workflow 9.
+
+**Hand over:** one line for each supplier, the issues that need action today, and a draft message for each side.
+**Stop when:** the next step is to stop payment, stop orders, or name a breach of contract. A manager and Legal decide.

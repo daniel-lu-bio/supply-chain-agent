@@ -80,6 +80,54 @@ class Savings(unittest.TestCase):
         self.assertEqual(len(notes), 2)
 
 
+class Suppliers(unittest.TestCase):
+    TODAY = date(2027, 1, 18)
+
+    def setUp(self):
+        self.rows = s.read(ROOT / "examples/supplier_issues.csv")
+        issues, self.suppliers, self.notes = s.track_suppliers(self.rows, self.TODAY)
+        self.by = {o["id"]: o for o in issues}
+
+    def level(self, **changes):
+        row = dict(self.rows[3], due="2027-01-18", last_update="2027-01-18", level="1", stops_work="no", **{})
+        row.update(changes)
+        return s.track_suppliers([row], self.TODAY)[0][0]["should"]
+
+    def test_path_follows_who_has_to_act(self):
+        self.assertEqual(self.by["I-01"]["next"], "Escalate to level 3: Supplier's operations manager")
+        self.assertEqual(self.by["I-02"]["next"], "Escalate to level 3: Accounts Payable director")
+        self.assertEqual(self.by["I-07"]["next"], "Escalate to level 2: Engineering manager")
+
+    def test_other_side_is_kept_informed(self):
+        self.assertEqual([s.also_tell(self.by[i]) for i in ("I-01", "I-02", "I-07")], ["Production", "Supplier", "Supplier"])
+
+    def test_levels_by_days_late(self):
+        self.assertEqual([self.level(due=d) for d in ("2027-01-18", "2027-01-17", "2027-01-11", "2027-01-04")], [1, 2, 3, 4])
+
+    def test_stopped_work_moves_faster(self):
+        self.assertEqual([self.level(due=d, stops_work="yes") for d in ("2027-01-25", "2027-01-16", "2027-01-13")], [2, 3, 4])
+
+    def test_never_moves_back_down(self):
+        self.assertEqual(self.level(level="3"), 3)
+
+    def test_missing_facts_become_actions(self):
+        self.assertIn("Get a date", self.by["I-03"]["next"])
+        self.assertIn("No update for 11 days", self.by["I-04"]["next"])
+        self.assertEqual(self.by["I-06"]["next"], "Decide who has to act next")
+
+    def test_closed_issues_leave_the_list_but_show_a_repeat(self):
+        self.assertNotIn("I-05", self.by)
+        self.assertTrue(any("2 quality issues on record (I-04, I-05)" in n for n in self.notes))
+
+    def test_unpaid_invoice_and_shortage_together(self):
+        self.assertIn("Larch Motion: $18,400 is unpaid while you need parts", self.notes[0])
+
+    def test_one_line_per_supplier(self):
+        larch = self.suppliers[0]
+        self.assertEqual((larch["supplier"], larch["open"], larch["on_them"], larch["on_us"]), ("Larch Motion", 2, 1, 1))
+        self.assertEqual(len(self.suppliers), 5)
+
+
 if __name__ == "__main__":
     unittest.main()
 

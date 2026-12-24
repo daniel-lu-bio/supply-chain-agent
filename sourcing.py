@@ -1,10 +1,11 @@
-"""Five sourcing checks that need exact math. Python standard library only.
+"""Six sourcing checks that need exact math. Python standard library only.
 
   python3 sourcing.py quotes    examples/quotes.csv --qty 500 --rev B --fx CNY=7.10
   python3 sourcing.py variance  examples/receipts.csv
   python3 sourcing.py shortages examples/shortages.csv --today 2027-01-04
   python3 sourcing.py savings   examples/savings.csv
   python3 sourcing.py forecast  examples/forecast.csv --weeks 26
+  python3 sourcing.py suppliers examples/supplier_issues.csv --today 2027-01-18
 
 All prices are reported in US dollars. A blank cell is reported as a question, never filled with a guess.
 """
@@ -255,6 +256,100 @@ def show_forecast(a):
                    "Mark each line firm or forecast before sending it to a supplier."], "Before you send it:")
 
 
+# ---------------------------------------------------------------- suppliers
+
+# The person in the middle hears problems from both sides, so each issue says who it is waiting on.
+# Waiting on the supplier: go up through the supplier. Waiting on one of your teams: go up through that team.
+SUPPLIER_PATH = ["Supplier's daily contact", "Supplier's account manager", "Supplier's operations manager", "Supplier's executive, with one of yours"]
+TEAM_PATH = ["{}", "{} manager", "{} director", "Your executive"]
+# Days past the due date before an issue moves to level 2, 3, and 4. Change these to fit your company.
+NORMAL, URGENT = (1, 7, 14), (0, 2, 5)
+QUIET_DAYS = 7
+
+
+def is_supplier(side):
+    return side.lower() == "supplier"
+
+
+def contact(issue, level):
+    if not issue["waiting_on"]:
+        return "nobody named"
+    return SUPPLIER_PATH[level - 1] if is_supplier(issue["waiting_on"]) else TEAM_PATH[level - 1].format(issue["waiting_on"])
+
+
+def also_tell(issue):
+    """The other side: whoever is waiting for this to be fixed."""
+    if is_supplier(issue["waiting_on"]):
+        return "" if is_supplier(issue["raised_by"]) else issue["raised_by"]
+    return "Supplier" if is_supplier(issue["raised_by"]) or not issue["raised_by"] else f"Supplier, {issue['raised_by']}"
+
+
+def track_suppliers(rows, today):
+    """The level each open issue should be at today, and one summary line per supplier."""
+    issues, notes, suppliers, history = [], [], {}, {}
+    for r in rows:
+        key = supplier_key(r["supplier"])
+        history.setdefault((key, r["type"]), []).append(r["id"])
+        if r["status"].lower() == "closed":
+            continue
+        urgent = r["stops_work"].lower() == "yes"
+        due = date.fromisoformat(r["due"]) if r["due"] else None
+        late = (today - due).days if due else None
+        quiet = (today - date.fromisoformat(r["last_update"] or r["opened"])).days
+        now = int(num(r["level"]) or 1)
+        # Work has stopped or will stop: start at level 2 even before a date is missed.
+        should = 2 if urgent else 1
+        if late is not None and late > 0:
+            should = max(should, 1 + sum(late >= d for d in (URGENT if urgent else NORMAL)))
+        if not r["waiting_on"]:
+            rank, step = 1, "Decide who has to act next"
+        elif should > now:
+            rank, step = 0, f"Escalate to level {should}: {contact(r, should)}"
+        elif due is None:
+            rank, step = 1, f"Get a date in writing from: {contact(r, now)}"
+        elif late > 0:
+            rank, step = 1, f"Overdue: get a new date from: {contact(r, now)}"
+        elif quiet >= QUIET_DAYS:
+            rank, step = 2, f"No update for {quiet} days: ask {contact(r, now)}"
+        else:
+            rank, step = 3, "On track"
+        o = {**r, "key": key, "age": (today - date.fromisoformat(r["opened"])).days, "late": late, "now": now,
+             "should": max(should, now), "value": num(r["value_usd"]) or 0, "rank": rank, "urgent": urgent, "next": step}
+        issues.append(o)
+        s = suppliers.setdefault(key, {"supplier": r["supplier"], "open": 0, "on_them": 0, "on_us": 0, "shortages": 0, "invoices": 0, "unpaid": 0, "oldest": 0, "level": 1, "act": 0})
+        s["open"] += 1
+        if r["waiting_on"]:
+            s["on_them" if is_supplier(r["waiting_on"]) else "on_us"] += 1
+        s["shortages"] += r["type"] == "shortage"
+        if r["type"] == "invoice":
+            s["invoices"] += 1
+            s["unpaid"] += o["value"]
+        s["oldest"], s["level"] = max(s["oldest"], o["age"]), max(s["level"], o["should"])
+        s["act"] += rank < 3
+    for (key, kind), ids in history.items():
+        if len(ids) > 1 and key in suppliers:
+            notes.append(f"{suppliers[key]['supplier']}: {len(ids)} {kind} issues on record ({', '.join(ids)}). Fix the cause, not only the latest one.")
+    for s in suppliers.values():
+        if s["shortages"] and s["invoices"]:
+            notes.insert(0, f"{s['supplier']}: {money(s['unpaid'])} is unpaid while you need parts from them. Clear the invoice first, or they may hold the shipment.")
+    issues.sort(key=lambda o: (o["rank"], not o["urgent"], -o["should"], -o["value"]))
+    return issues, sorted(suppliers.values(), key=lambda s: (-s["level"], -s["act"], -s["open"])), notes
+
+
+def show_suppliers(a):
+    rows = read(a.file)
+    if a.supplier:
+        rows = [r for r in rows if supplier_key(a.supplier) in supplier_key(r["supplier"])]
+    issues, suppliers, notes = track_suppliers(rows, date.fromisoformat(a.today) if a.today else date.today())
+    if not issues:
+        return "No open issues."
+    late = lambda o: "no date" if o["late"] is None else str(o["late"]) if o["late"] > 0 else ""
+    return table(["Supplier", "Open", "Waiting on them", "Waiting on us", "Shortages", "Unpaid", "Oldest (days)", "Highest level"],
+                 [[s["supplier"], s["open"], s["on_them"], s["on_us"], s["shortages"], money(s["unpaid"]), s["oldest"], s["level"]] for s in suppliers]) + "\n\n" + report(
+        ["ID", "Supplier", "Issue", "Waiting on", "Days late", "Level now", "Next step", "Also tell"],
+        [[o["id"], o["supplier"], o["issue"], o["waiting_on"] or "NOBODY", late(o), o["now"], o["next"], also_tell(o)] for o in issues], notes, "Watch:")
+
+
 def main(argv=None):
     p = argparse.ArgumentParser(description="Sourcing checks that need exact math.")
     s = p.add_subparsers(dest="job", required=True)
@@ -268,7 +363,10 @@ def main(argv=None):
     g = s.add_parser("savings", help="planned and realized savings")
     c = s.add_parser("forecast", help="weeks of cover and what to order")
     c.add_argument("--weeks", type=int, default=26, help="weeks to cover, default 26")
-    for sub, fn in [(q, show_quotes), (v, show_variance), (h, show_shortages), (g, show_savings), (c, show_forecast)]:
+    r = s.add_parser("suppliers", help="open issues for each supplier, and what to escalate")
+    r.add_argument("--today", help="YYYY-MM-DD, default today")
+    r.add_argument("--supplier", help="show one supplier only")
+    for sub, fn in [(q, show_quotes), (v, show_variance), (h, show_shortages), (g, show_savings), (c, show_forecast), (r, show_suppliers)]:
         sub.add_argument("file")
         sub.set_defaults(fn=fn)
     a = p.parse_args(argv)

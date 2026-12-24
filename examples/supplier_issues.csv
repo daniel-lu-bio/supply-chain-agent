@@ -1,0 +1,8 @@
+id,supplier,type,issue,raised_by,waiting_on,opened,due,last_update,level,stops_work,value_usd,status
+I-01,Larch Motion,shortage,MOTOR-04 shipment has moved twice,Production,Supplier,2027-01-04,2027-01-14,2027-01-15,2,yes,90000,open
+I-02,Larch Motion,invoice,Invoice 5521 on hold: price does not match the order,Supplier,Accounts Payable,2026-12-10,2027-01-08,2027-01-06,1,no,18400,open
+I-03,Hazel Cable,shortage,CABLE-07 ship date not confirmed,Planning,Supplier,2027-01-11,,2027-01-11,1,no,40000,open
+I-04,Maple Circuits,quality,BOARD-12 failed inspection: solder,Quality,Supplier,2027-01-06,2027-01-25,2027-01-07,1,no,12000,open
+I-05,"Maple Circuits, Inc.",quality,BOARD-12 failed inspection: wrong label,Quality,Supplier,2026-11-02,2026-11-20,2026-11-19,1,no,3000,closed
+I-06,Iris Gears,invoice,Invoice 880 waiting for a receipt,Supplier,,2027-01-12,2027-01-29,2027-01-15,1,no,6200,open
+I-07,Cedar Metalworks,drawing,Supplier asks if a looser tolerance is acceptable,Supplier,Engineering,2027-01-05,2027-01-15,2027-01-14,1,no,0,open
