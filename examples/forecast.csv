@@ -1,0 +1,7 @@
+part,supplier,weekly_demand,weekly_used_last_year,on_hand,on_order,lead_weeks,min_qty
+MOTOR-04,Larch Motion,20,18,30,100,12,50
+BRACKET-01,Cedar Metalworks,10,10,260,0,5,100
+CABLE-07,Hazel Cable,40,12,400,200,8,200
+BOARD-12,Maple Circuits,10,9,15,0,,100
+GEAR-03,Iris Gears,20,20,200,300,6,25
+SCREW-09,Kelp Hardware,,1500,8000,0,3,5000

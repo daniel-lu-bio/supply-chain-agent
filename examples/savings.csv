@@ -1,0 +1,5 @@
+id,project,type,old_price,new_price,yearly_qty,received_qty
+S-101,Bracket moved to new supplier,cut,4.20,3.60,500,200
+S-101,Bracket resourcing,cut,4.20,3.60,500,200
+S-102,Cable supplier change,cut,10.00,11.00,200,200
+S-103,Carton increase held to 1% instead of 6%,avoided,2.12,2.02,10000,2500

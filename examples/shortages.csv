@@ -1,0 +1,6 @@
+part,supplier,on_hand,weekly_use,next_delivery,confirmed,approved_sources,weekly_revenue_at_risk
+MOTOR-04,Larch Motion,30,20,2027-02-01,yes,1,90000
+CABLE-07,Hazel Cable,120,40,2027-01-18,no,2,40000
+BOARD-12,Maple Circuits,15,10,,no,2,120000
+GEAR-03,Iris Gears,200,20,2027-01-25,yes,1,60000
+SENSOR-08,Nettle Sensors,,15,2027-01-20,yes,1,30000

@@ -1,0 +1,7 @@
+part,supplier,qty,standard,paid,last_paid,usual_qty
+BRACKET-01,Cedar Metalworks,500,3.20,3.60,3.25,500
+CABLE-07,Hazel Cable,40,12.00,15.50,12.00,200
+GEAR-03,Iris Gears,60,85.00,92.00,92.00,60
+PLATE-11,Alder Machining,300,8.00,7.60,8.00,300
+FAN-02,Juniper Electronics,100,0,6.10,6.10,100
+SCREW-09,Kelp Hardware,2000,0.05,0.05,0.05,2000
